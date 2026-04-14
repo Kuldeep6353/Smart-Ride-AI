@@ -1,0 +1,97 @@
+Upgrade Customer Dashboard UI to match Driver Dashboard with iOS-style premium design.
+
+IMPORTANT:
+Keep existing functionality, only improve UI/UX.
+
+--------------------------------------------------
+
+1. FULL SCREEN MAP (MANDATORY)
+
+- Map should cover FULL screen background
+- Remove boxed layout completely
+
+--------------------------------------------------
+
+2. iOS GLASSMORPHISM DESIGN
+
+Apply to all elements:
+
+- background: rgba(255,255,255,0.1)
+- backdrop-filter: blur(20px)
+- border-radius: 20px
+- soft shadow
+- smooth glow
+
+All cards should feel like floating glass bubbles
+
+--------------------------------------------------
+
+3. DRIVER LIST PANEL (RIGHT SIDE)
+
+- Convert driver list into floating glass card
+- Make it semi-transparent
+- Rounded corners
+- Smooth hover effect
+
+--------------------------------------------------
+
+4. COLLAPSIBLE PANEL (IMPORTANT)
+
+- When user clicks on MAP:
+   → Driver list panel should collapse
+   → Convert into small floating bubble (right side)
+
+- When clicked again:
+   → Expand back with animation
+
+--------------------------------------------------
+
+5. CHEAPEST TIME CARD (BOTTOM)
+
+- Convert bottom card into floating glass bar
+- Slight blur + glow
+- Add animation
+
+--------------------------------------------------
+
+6. STICKY GUIDE NOTES (iOS STYLE)
+
+Convert hints into:
+
+- Floating pill-shaped bubbles
+- Semi-transparent
+- Positioned near UI elements
+
+Example:
+- "Yaha driver select karein"
+- "Yaha best time dekhein"
+
+--------------------------------------------------
+
+7. PROFILE ICON (TOP RIGHT)
+
+- Add circular floating avatar
+- Glass background
+- Clickable
+
+--------------------------------------------------
+
+8. MICRO ANIMATIONS
+
+- Hover → scale 1.03
+- Click → smooth press effect
+- Floating transition
+
+--------------------------------------------------
+
+9. CLEAN LOOK
+
+- Reduce clutter
+- More spacing
+- Minimal UI
+
+--------------------------------------------------
+
+FINAL GOAL:
+
+Customer dashboard should look as premium as driver dashboard, with iOS-style floating glass UI and smooth interactions.
