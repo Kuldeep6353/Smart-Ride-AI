@@ -1,202 +1,314 @@
 import { useEffect, useState } from "react";
 import { speak } from "@/lib/voice";
-import { DRIVER_RIDE_OFFER } from "@/lib/mockData";
+import {
+  DRIVER_RIDE_OFFER,
+  PICKUP_LOCATION,
+  DROPOFF_LOCATION,
+  DRIVER_LOCATION,
+} from "@/lib/mockData";
 import { isNightTime } from "@/lib/nightSafety";
-import { NightSafetyBanner } from "@/components/NightSafetyBanner";
-import { VoiceButton } from "@/components/VoiceButton";
+import { LeafletMap } from "@/components/LeafletMap";
 
 interface DriverDashboardProps {
   onBack: () => void;
+}
+
+interface HintBubbleProps {
+  icon: string;
+  text: string;
+  voice: string;
+  className?: string;
+}
+
+function HintBubble({ icon, text, voice, className = "" }: HintBubbleProps) {
+  const [flash, setFlash] = useState(false);
+  return (
+    <button
+      onClick={() => {
+        speak(voice);
+        setFlash(true);
+        setTimeout(() => setFlash(false), 600);
+      }}
+      className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs font-semibold text-white shadow-xl transition-all duration-200 active:scale-95 ${flash ? "scale-105" : ""} ${className}`}
+      style={{
+        background: "rgba(10,15,30,0.75)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
+        border: "1px solid rgba(255,255,255,0.14)",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
+      }}
+    >
+      <span className="text-sm">{icon}</span>
+      <span className="text-white/90">{text}</span>
+      <span className="text-green-400 text-xs">🔊</span>
+    </button>
+  );
 }
 
 export default function DriverDashboard({ onBack }: DriverDashboardProps) {
   const [accepted, setAccepted] = useState(false);
   const [nightMode] = useState(isNightTime());
   const offer = DRIVER_RIDE_OFFER;
+  const profitPercent = Math.round((offer.profit / offer.fare) * 100);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      speak("Namaste! Main aapko ride lene mein madad karunga");
-    }, 600);
+      speak(
+        "Namaste! Ek nayi ride available hai. Map mein pickup aur drop point dikh rahe hain. Ride details neeche dekho."
+      );
+    }, 700);
     return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
     if (accepted) {
       speak(
-        `Aapne ride accept kar li hai. ${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Aapko ${offer.profit} rupaye ka fayda hoga.`
+        `Ride accept kar li! ${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Is ride se aapko ${offer.profit} rupaye ka fayda hoga!`
       );
     }
-  }, [accepted, offer]);
-
-  const profitPercent = Math.round((offer.profit / offer.fare) * 100);
+  }, [accepted]);
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
-      <header className="flex items-center gap-3 px-4 py-4 border-b border-white/10 bg-gray-900/80 backdrop-blur-sm">
+    <div className="relative w-screen h-screen overflow-hidden bg-gray-950">
+      {/* ─── FULL SCREEN MAP ─── */}
+      <div className="absolute inset-0 z-0">
+        <LeafletMap
+          mode="driver"
+          driverLat={DRIVER_LOCATION.lat}
+          driverLng={DRIVER_LOCATION.lng}
+          pickupLat={PICKUP_LOCATION.lat}
+          pickupLng={PICKUP_LOCATION.lng}
+          pickupName={PICKUP_LOCATION.name}
+          dropLat={DROPOFF_LOCATION.lat}
+          dropLng={DROPOFF_LOCATION.lng}
+          dropName={DROPOFF_LOCATION.name}
+        />
+      </div>
+
+      {/* ─── GRADIENT OVERLAY (bottom) ─── */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(to top, rgba(2,6,23,0.6) 0%, transparent 45%)",
+        }}
+      />
+
+      {/* ─── TOP BAR ─── */}
+      <div className="absolute top-4 left-4 right-4 z-20 flex items-center gap-3">
         <button
           onClick={onBack}
-          className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 transition-colors text-sm"
+          className="flex items-center justify-center w-10 h-10 rounded-2xl text-white shadow-xl transition-all active:scale-90"
+          style={{
+            background: "rgba(10,15,30,0.78)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.12)",
+          }}
         >
           ←
         </button>
-        <div className="flex items-center gap-2">
-          <span className="text-xl">🚗</span>
-          <div>
-            <p className="font-bold text-sm">Driver Dashboard</p>
-            <p className="text-gray-400 text-xs">Aaj ki rides aur kamaai</p>
-          </div>
-        </div>
-        <button
-          onClick={() =>
-            speak(
-              `Is ride se aapko ${offer.profit} rupaye ka fayda hoga. Kiraya ${offer.fare} aur fuel cost ${offer.fuelCost} rupaye hai.`
-            )
-          }
-          className="ml-auto flex items-center gap-1.5 bg-green-600/20 border border-green-500/30 rounded-xl px-3 py-2 text-green-300 hover:bg-green-600/30 transition-colors text-xs"
+
+        <div
+          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl flex-1 shadow-xl"
+          style={{
+            background: "rgba(10,15,30,0.78)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            border: "1px solid rgba(255,255,255,0.12)",
+          }}
         >
-          <span>🔊</span>
-          <span>Sunein</span>
-        </button>
-      </header>
-
-      <div className="flex-1 px-4 py-4 flex flex-col gap-4 max-w-lg mx-auto w-full">
-        {nightMode && <NightSafetyBanner />}
-
-        <div className="bg-gray-900 border border-white/10 rounded-2xl px-4 py-4">
-          <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <span>👋</span>
-              <p className="font-bold text-base">Nayi Ride Available!</p>
-            </div>
-            <span className="bg-green-500/20 text-green-400 text-xs font-semibold border border-green-500/30 rounded-full px-2 py-0.5">
-              New
-            </span>
-          </div>
-          <p className="text-gray-400 text-sm ml-7">Yeh ride aapke liye kaafi faaydemand hai</p>
+          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+          <p className="text-white text-sm font-semibold">Nayi Ride Available!</p>
+          <span
+            className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
+            style={{
+              background: "rgba(34,197,94,0.2)",
+              color: "#4ade80",
+              border: "1px solid rgba(34,197,94,0.3)",
+            }}
+          >
+            NEW
+          </span>
         </div>
 
-        <div className="bg-gradient-to-br from-green-950/50 to-gray-900 border border-green-500/20 rounded-2xl px-5 py-5">
-          <div className="flex items-center justify-between mb-4">
+        {/* Driver profile bubble */}
+        <div
+          className="flex flex-col items-center justify-center w-10 h-10 rounded-2xl shadow-xl"
+          style={{
+            background: "rgba(21,128,61,0.6)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            border: "1px solid rgba(74,222,128,0.25)",
+          }}
+        >
+          <span className="text-lg">🚗</span>
+        </div>
+      </div>
+
+      {/* ─── NIGHT BANNER ─── */}
+      {nightMode && (
+        <div
+          className="absolute top-20 left-4 right-4 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl"
+          style={{
+            background: "rgba(120,53,15,0.75)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+            border: "1px solid rgba(251,191,36,0.25)",
+          }}
+        >
+          <span className="text-amber-300 text-sm font-semibold">
+            🌙 Night Safety Mode — Surakshit raaste chunein
+          </span>
+        </div>
+      )}
+
+      {/* ─── FLOATING HINTS ─── */}
+      <div className="absolute top-24 left-4 z-20 flex flex-col gap-2">
+        <HintBubble
+          icon="🗺️"
+          text="Pickup aur drop yahan hain"
+          voice="Map mein green marker pickup point hai aur red marker drop point hai. Neeli line route dikhati hai."
+        />
+        <HintBubble
+          icon="💰"
+          text="Profit card neeche hai"
+          voice="Neeche profit card mein aapka total fayda likha hai. Green number profit hai."
+        />
+      </div>
+
+      {/* ─── BOTTOM PROFIT CARD ─── */}
+      <div className="absolute bottom-4 left-4 right-4 z-20">
+        <div
+          className="rounded-[24px] p-5 shadow-2xl"
+          style={{
+            background: "rgba(5,8,22,0.84)",
+            backdropFilter: "blur(28px)",
+            WebkitBackdropFilter: "blur(28px)",
+            border: "1px solid rgba(34,197,94,0.2)",
+            boxShadow:
+              "0 12px 48px rgba(0,0,0,0.65), 0 0 0 1px rgba(34,197,94,0.08), inset 0 1px 0 rgba(255,255,255,0.05)",
+          }}
+        >
+          {/* Passenger + route */}
+          <div className="flex items-start justify-between mb-4">
             <div>
               <p className="text-gray-400 text-xs mb-0.5">Passenger</p>
-              <p className="font-bold text-lg">{offer.passengerName}</p>
-            </div>
-            <VoiceButton
-              text={`${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Doori ${offer.distance} kilometer hai.`}
-              label="Sunein"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 bg-gray-800/50 rounded-xl px-4 py-3 mb-4">
-            <div className="flex-1">
-              <p className="text-xs text-gray-400 mb-0.5">Pickup</p>
-              <p className="text-sm font-semibold text-green-300">📍 {offer.pickupArea}</p>
-            </div>
-            <span className="text-gray-600">→</span>
-            <div className="flex-1 text-right">
-              <p className="text-xs text-gray-400 mb-0.5">Drop</p>
-              <p className="text-sm font-semibold text-blue-300">🏁 {offer.dropArea}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-white/5 rounded-xl p-3 text-center border border-white/10">
-              <p className="text-xs text-gray-400 mb-1">Doori</p>
-              <p className="text-xl font-bold text-white">{offer.distance}</p>
-              <p className="text-xs text-gray-500">km</p>
-            </div>
-            <div className="bg-white/5 rounded-xl p-3 text-center border border-white/10">
-              <p className="text-xs text-gray-400 mb-1">Kiraya</p>
-              <p className="text-xl font-bold text-amber-300">₹{offer.fare}</p>
-              <p className="text-xs text-gray-500">total</p>
-            </div>
-            <div className="bg-white/5 rounded-xl p-3 text-center border border-white/10">
-              <p className="text-xs text-gray-400 mb-1">Fuel</p>
-              <p className="text-xl font-bold text-red-400">₹{offer.fuelCost}</p>
-              <p className="text-xs text-gray-500">cost</p>
-            </div>
-          </div>
-
-          <div className="bg-green-950/50 border border-green-500/30 rounded-xl px-5 py-4 mb-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base">💰</span>
-                  <p className="text-sm font-semibold text-gray-300">Aapka Fayda (Profit)</p>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Kiraya ₹{offer.fare} − Fuel ₹{offer.fuelCost}
-                </p>
-              </div>
-              <VoiceButton
-                text={`Is ride se aapko ${offer.profit} rupaye ka fayda hoga`}
-                label="Sunein"
-              />
-            </div>
-            <div className="mt-3 flex items-end gap-3">
-              <p className="text-4xl font-bold text-green-400">₹{offer.profit}</p>
-              <div className="mb-1">
-                <span className="text-xs bg-green-500/20 text-green-300 border border-green-500/30 rounded-full px-2 py-0.5">
-                  {profitPercent}% margin
-                </span>
+              <p className="text-white font-bold text-base">{offer.passengerName}</p>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-green-400 text-xs font-medium">📍 {offer.pickupArea}</span>
+                <span className="text-gray-600 text-xs">→</span>
+                <span className="text-red-400 text-xs font-medium">🏁 {offer.dropArea}</span>
               </div>
             </div>
-            <div className="mt-3 bg-gray-900/50 rounded-lg h-2 overflow-hidden">
+            <button
+              onClick={() =>
+                speak(
+                  `${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Doori ${offer.distance} kilometer hai.`
+                )
+              }
+              className="w-9 h-9 flex items-center justify-center rounded-xl text-base"
+              style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}
+            >
+              🔊
+            </button>
+          </div>
+
+          {/* Stats grid */}
+          <div className="grid grid-cols-3 gap-2.5 mb-4">
+            {[
+              { label: "Doori", value: `${offer.distance}`, unit: "km", color: "text-white" },
+              { label: "Kiraya", value: `₹${offer.fare}`, unit: "total", color: "text-amber-300" },
+              { label: "Fuel Cost", value: `₹${offer.fuelCost}`, unit: "kharcha", color: "text-red-400" },
+            ].map((item) => (
               <div
-                className="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-lg transition-all duration-700"
-                style={{ width: `${profitPercent}%` }}
+                key={item.label}
+                className="text-center rounded-2xl py-3"
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)" }}
+              >
+                <p className="text-gray-400 text-xs mb-1">{item.label}</p>
+                <p className={`font-bold text-lg leading-tight ${item.color}`}>{item.value}</p>
+                <p className="text-gray-600 text-xs">{item.unit}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Profit highlight */}
+          <div
+            className="rounded-2xl px-4 py-4 mb-4"
+            style={{
+              background: "rgba(21,128,61,0.18)",
+              border: "1px solid rgba(34,197,94,0.25)",
+            }}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <span className="text-base">💰</span>
+                <p className="text-gray-300 text-sm font-semibold">Aapka Fayda (Profit)</p>
+              </div>
+              <button
+                onClick={() =>
+                  speak(`Is ride se aapko ${offer.profit} rupaye ka fayda hoga!`)
+                }
+                className="text-green-400 text-xs flex items-center gap-1"
+              >
+                🔊 Sunein
+              </button>
+            </div>
+            <p className="text-gray-500 text-xs mb-3">
+              ₹{offer.fare} kiraya − ₹{offer.fuelCost} fuel = fayda
+            </p>
+            <div className="flex items-end gap-3 mb-3">
+              <p className="text-5xl font-bold text-green-400">₹{offer.profit}</p>
+              <span
+                className="mb-1.5 text-xs px-2 py-0.5 rounded-full font-semibold"
+                style={{
+                  background: "rgba(34,197,94,0.2)",
+                  color: "#4ade80",
+                  border: "1px solid rgba(34,197,94,0.3)",
+                }}
+              >
+                {profitPercent}% margin
+              </span>
+            </div>
+            <div
+              className="h-2 rounded-full overflow-hidden"
+              style={{ background: "rgba(255,255,255,0.08)" }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-1000"
+                style={{
+                  width: `${profitPercent}%`,
+                  background: "linear-gradient(to right, #16a34a, #4ade80)",
+                }}
               />
             </div>
           </div>
 
+          {/* Accept button */}
           {!accepted ? (
             <button
               onClick={() => setAccepted(true)}
-              className="w-full bg-green-600 hover:bg-green-500 active:scale-95 text-white font-bold py-4 rounded-xl transition-all text-lg shadow-lg shadow-green-500/20"
+              className="w-full font-bold py-4 rounded-2xl text-white text-lg transition-all active:scale-[0.98] shadow-xl"
+              style={{
+                background: "linear-gradient(135deg, #16a34a 0%, #22c55e 100%)",
+                boxShadow: "0 8px 24px rgba(34,197,94,0.35)",
+              }}
             >
               ✅ Ride Accept Karein
             </button>
           ) : (
-            <div className="w-full bg-green-600/20 border border-green-500/30 rounded-xl py-4 text-center">
+            <div
+              className="w-full py-4 rounded-2xl text-center"
+              style={{
+                background: "rgba(21,128,61,0.25)",
+                border: "1px solid rgba(34,197,94,0.35)",
+              }}
+            >
               <p className="text-green-400 font-bold text-lg">✅ Ride Accept Ho Gayi!</p>
-              <p className="text-green-300 text-sm mt-1">
-                {offer.passengerName} ka wait karein
-              </p>
+              <p className="text-green-300/80 text-sm mt-0.5">{offer.passengerName} ka intezaar karein</p>
             </div>
           )}
-        </div>
-
-        <div className="bg-gray-900 border border-white/10 rounded-2xl px-4 py-4">
-          <div className="flex items-center gap-2 mb-3">
-            <span>📊</span>
-            <p className="text-sm font-semibold">Profit Formula</p>
-            <VoiceButton
-              text="Profit formula: Kiraya minus Doori multiply Fuel cost. Jitni zyada doori, utna zyada fuel lagega."
-              label="Samjhaao"
-            />
-          </div>
-          <div className="bg-gray-800/50 rounded-xl px-4 py-3 font-mono text-sm text-center">
-            <span className="text-amber-300">₹{offer.fare}</span>
-            <span className="text-gray-400"> − </span>
-            <span className="text-gray-300">({offer.distance} × ₹8)</span>
-            <span className="text-gray-400"> = </span>
-            <span className="text-green-400 font-bold">₹{offer.profit}</span>
-          </div>
-          <p className="text-xs text-gray-500 text-center mt-2">
-            Profit = Kiraya − (Doori × Fuel Rate)
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-gray-900 border border-white/10 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-white">0</p>
-            <p className="text-xs text-gray-400 mt-0.5">Aaj ki Rides</p>
-          </div>
-          <div className="bg-gray-900 border border-white/10 rounded-xl p-4 text-center">
-            <p className="text-2xl font-bold text-green-400">₹0</p>
-            <p className="text-xs text-gray-400 mt-0.5">Aaj ki Kamaai</p>
-          </div>
         </div>
       </div>
     </div>

@@ -111,3 +111,20 @@ export const USER_LOCATION = {
   lng: 77.2085,
   name: "Aapki location",
 };
+
+export const PICKUP_LOCATION = {
+  lat: 28.6448,
+  lng: 77.1906,
+  name: "Karol Bagh",
+};
+
+export const DROPOFF_LOCATION = {
+  lat: 28.6315,
+  lng: 77.2167,
+  name: "Connaught Place",
+};
+
+export const DRIVER_LOCATION = {
+  lat: 28.6148,
+  lng: 77.2085,
+};

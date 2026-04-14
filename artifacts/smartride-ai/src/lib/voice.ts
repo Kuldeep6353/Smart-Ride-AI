@@ -15,7 +15,7 @@ export const VOICE_PROFILES: VoiceProfile[] = [
     hindiName: "अर्जुन",
     description: "Gehri, shant aur vishwasniya aawaz",
     pitch: 0.6,
-    rate: 0.82,
+    rate: 0.8,
     emoji: "🧔",
   },
   {
@@ -23,8 +23,8 @@ export const VOICE_PROFILES: VoiceProfile[] = [
     name: "Ravi",
     hindiName: "रवि",
     description: "Dost jaisi, saral aur meethi aawaz",
-    pitch: 1.0,
-    rate: 0.9,
+    pitch: 1.1,
+    rate: 0.85,
     emoji: "😊",
   },
   {
@@ -61,7 +61,6 @@ export function setSelectedProfile(id: string) {
 
 export function speak(text: string, onEnd?: () => void) {
   if (!("speechSynthesis" in window)) {
-    console.warn("SpeechSynthesis not supported");
     onEnd?.();
     return;
   }
@@ -80,29 +79,19 @@ export function speak(text: string, onEnd?: () => void) {
     const hindiVoice = voices.find(
       (v) => v.lang === "hi-IN" || v.lang.startsWith("hi")
     );
-    if (hindiVoice) {
-      utterance.voice = hindiVoice;
-    }
+    if (hindiVoice) utterance.voice = hindiVoice;
   };
 
   setVoice();
-
   if (window.speechSynthesis.getVoices().length === 0) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      setVoice();
-    };
+    window.speechSynthesis.onvoiceschanged = setVoice;
   }
-
-  if (onEnd) {
-    utterance.onend = onEnd;
-  }
-
+  if (onEnd) utterance.onend = onEnd;
   window.speechSynthesis.speak(utterance);
 }
 
 export function speakWithProfile(text: string, profile: VoiceProfile) {
   if (!("speechSynthesis" in window)) return;
-
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
@@ -116,21 +105,16 @@ export function speakWithProfile(text: string, profile: VoiceProfile) {
     const hindiVoice = voices.find(
       (v) => v.lang === "hi-IN" || v.lang.startsWith("hi")
     );
-    if (hindiVoice) {
-      utterance.voice = hindiVoice;
-    }
+    if (hindiVoice) utterance.voice = hindiVoice;
   };
 
   setVoice();
   if (window.speechSynthesis.getVoices().length === 0) {
     window.speechSynthesis.onvoiceschanged = setVoice;
   }
-
   window.speechSynthesis.speak(utterance);
 }
 
 export function stopSpeaking() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }

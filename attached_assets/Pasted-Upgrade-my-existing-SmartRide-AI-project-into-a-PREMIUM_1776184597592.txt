@@ -1,0 +1,157 @@
+Upgrade my existing SmartRide AI project into a PREMIUM iOS-style experience.
+
+IMPORTANT:
+Do NOT rebuild from scratch.
+Modify the existing project UI and logic.
+
+--------------------------------------------------
+
+🎯 CORE DESIGN TRANSFORMATION
+
+1. FULL SCREEN MAP (MANDATORY)
+
+- The map must cover the FULL screen as background
+- Remove boxed layout
+- Use Leaflet but make it full screen
+
+--------------------------------------------------
+
+2. iOS STYLE "WATER DROP" UI (GLASSMORPHISM)
+
+Convert all UI elements into floating glass cards:
+
+- Semi-transparent background
+- Blur effect (backdrop-blur)
+- Rounded corners (20px+)
+- Soft shadow
+- Slight glow
+
+Example:
+Driver cards, price cards, guide panels
+
+--------------------------------------------------
+
+3. FLOATING STICKY GUIDE SYSTEM (VERY IMPORTANT)
+
+Add floating hint bubbles on screen:
+
+Examples:
+- "👆 Yaha driver select karein"
+- "💰 Yaha price dikhega"
+- "🧠 Yaha best time milega"
+
+These should:
+- Appear near relevant UI
+- Be clickable
+- Trigger voice explanation
+
+--------------------------------------------------
+
+4. VOICE SYSTEM IMPROVEMENT (NO API)
+
+Replace current voice system:
+
+- Use SpeechSynthesis
+- Language: hi-IN
+- Use Hinglish text for natural speech
+- Slow rate (0.85)
+- Slight pitch (1.1)
+
+Voice should:
+- Auto-play on first screen
+- Explain UI step-by-step
+- Work on both Driver and Customer side
+
+Example:
+"Namaste! Yeh aapka map hai. Yaha aap drivers dekh sakte hain."
+
+--------------------------------------------------
+
+5. ONBOARDING EXPERIENCE (CRITICAL)
+
+When app opens:
+
+- Show welcome screen
+- Auto voice starts:
+  "Namaste! Aapka swagat hai SmartRide AI mein"
+
+- Ask role:
+  - Main Customer hoon
+  - Main Driver hoon
+
+--------------------------------------------------
+
+6. CUSTOMER DASHBOARD (REDESIGN)
+
+Layout:
+
+- Full screen map background
+- Floating panels on top
+
+Add:
+
+- Driver list (right side floating card)
+- Cheapest time (bottom floating card)
+- Sticky guide notes
+
+--------------------------------------------------
+
+7. DRIVER DASHBOARD (FIX + UPGRADE)
+
+IMPORTANT:
+Currently map is missing → FIX IT
+
+Driver page must include:
+
+- Full screen map
+- Floating profit card
+
+Show:
+
+- Distance
+- Fare
+- Fuel cost
+- Profit (highlight in green)
+
+Voice:
+"Is ride se aapko 150 rupaye ka fayda hoga"
+
+--------------------------------------------------
+
+8. PROFILE SYSTEM (PREMIUM TOUCH)
+
+Add top-right floating profile bubble:
+
+Customer:
+- Name
+- Location
+
+Driver:
+- Name
+- Rating
+- Vehicle
+
+--------------------------------------------------
+
+9. UI POLISH
+
+- Smooth animations
+- Hover effects
+- Floating transitions
+- Premium gradients
+- Dark theme
+
+--------------------------------------------------
+
+10. FINAL EXPERIENCE GOAL
+
+The app should feel like:
+
+- iOS premium app
+- Fully guided system
+- No need to read → voice explains everything
+
+--------------------------------------------------
+
+DO NOT BREAK EXISTING LOGIC.
+ONLY UPGRADE UI + EXPERIENCE + VOICE.
