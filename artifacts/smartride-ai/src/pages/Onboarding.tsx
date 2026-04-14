@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
-import { speak } from "@/lib/voice";
+import {
+  speak,
+  speakWithProfile,
+  setSelectedProfile,
+  getSelectedProfile,
+  VOICE_PROFILES,
+  type VoiceProfile,
+} from "@/lib/voice";
 import { isNightTime } from "@/lib/nightSafety";
+
+const SAMPLE_TEXT = "Namaste! Main aapka SmartRide assistant hoon. Aapki madad karna mera kaam hai.";
 
 interface OnboardingProps {
   onRoleSelect: (role: "customer" | "driver") => void;
@@ -9,13 +18,29 @@ interface OnboardingProps {
 export default function Onboarding({ onRoleSelect }: OnboardingProps) {
   const [nightMode] = useState(isNightTime());
   const [hovered, setHovered] = useState<string | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useState(
+    () => getSelectedProfile().id
+  );
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [showVoicePicker, setShowVoicePicker] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       speak("Namaste! Aap apna role chunein – customer ya driver");
-    }, 600);
+    }, 700);
     return () => clearTimeout(timer);
   }, []);
+
+  const handleProfileSelect = (profile: VoiceProfile) => {
+    setSelectedProfile(profile.id);
+    setSelectedProfileId(profile.id);
+  };
+
+  const handlePreview = (profile: VoiceProfile) => {
+    setPlaying(profile.id);
+    speakWithProfile(SAMPLE_TEXT, profile);
+    setTimeout(() => setPlaying(null), 3500);
+  };
 
   return (
     <div
@@ -52,16 +77,134 @@ export default function Onboarding({ onRoleSelect }: OnboardingProps) {
           Voice-Guided Ride System for Real India
         </p>
 
-        <div className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 mb-8 text-center backdrop-blur-sm">
+        <div className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-5 mb-6 text-center backdrop-blur-sm">
           <p className="text-white text-xl font-semibold leading-snug">
             Namaste! SmartRide AI mein aapka swagat hai
           </p>
-          <p className="text-gray-400 text-sm mt-2">
-            Welcome to SmartRide AI
-          </p>
+          <p className="text-gray-400 text-sm mt-2">Welcome to SmartRide AI</p>
         </div>
 
-        <p className="text-gray-400 text-sm mb-5 text-center">
+        <button
+          onClick={() => setShowVoicePicker((v) => !v)}
+          className="w-full flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-4 py-3 mb-4 hover:bg-white/10 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-lg">🎙️</span>
+            <div className="text-left">
+              <p className="text-sm font-semibold text-white">
+                Assistant Voice:{" "}
+                <span className="text-blue-300">
+                  {VOICE_PROFILES.find((p) => p.id === selectedProfileId)?.name ?? "Ravi"}
+                </span>
+              </p>
+              <p className="text-xs text-gray-500">
+                {VOICE_PROFILES.find((p) => p.id === selectedProfileId)?.description}
+              </p>
+            </div>
+          </div>
+          <span className="text-gray-400 text-sm transition-transform duration-200" style={{ transform: showVoicePicker ? "rotate(180deg)" : "rotate(0deg)" }}>
+            ▼
+          </span>
+        </button>
+
+        {showVoicePicker && (
+          <div className="w-full mb-4 bg-gray-900/80 border border-white/10 rounded-2xl overflow-hidden">
+            <p className="text-xs text-gray-400 px-4 pt-3 pb-2 font-medium tracking-wide uppercase">
+              4 voices available — tap ▶ to preview
+            </p>
+            <div className="flex flex-col divide-y divide-white/5">
+              {VOICE_PROFILES.map((profile) => {
+                const isSelected = selectedProfileId === profile.id;
+                const isPlaying = playing === profile.id;
+                return (
+                  <div
+                    key={profile.id}
+                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                      isSelected ? "bg-blue-600/15" : "hover:bg-white/5"
+                    }`}
+                  >
+                    <button
+                      onClick={() => handleProfileSelect(profile)}
+                      className="flex items-center gap-3 flex-1 text-left"
+                    >
+                      <div
+                        className={`flex items-center justify-center w-10 h-10 rounded-xl text-xl flex-shrink-0 ${
+                          isSelected
+                            ? "bg-blue-600/30 border border-blue-500/40"
+                            : "bg-white/5 border border-white/10"
+                        }`}
+                      >
+                        {profile.emoji}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-sm text-white">
+                            {profile.name}
+                          </p>
+                          <span className="text-gray-500 text-xs">{profile.hindiName}</span>
+                          {isSelected && (
+                            <span className="ml-auto text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-full px-2 py-0.5">
+                              ✓ Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-400 truncate mt-0.5">
+                          {profile.description}
+                        </p>
+                        <div className="flex gap-3 mt-1 text-xs text-gray-600">
+                          <span>
+                            Pitch:{" "}
+                            {profile.pitch < 0.7
+                              ? "Bahut gehri"
+                              : profile.pitch < 1.0
+                              ? "Gehri"
+                              : profile.pitch < 1.15
+                              ? "Normal"
+                              : "Oonchi"}
+                          </span>
+                          <span>
+                            Speed:{" "}
+                            {profile.rate < 0.85
+                              ? "Dheemi"
+                              : profile.rate < 0.95
+                              ? "Normal"
+                              : "Tez"}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => handlePreview(profile)}
+                      disabled={isPlaying}
+                      className={`flex items-center gap-1.5 flex-shrink-0 text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                        isPlaying
+                          ? "bg-blue-600/30 border-blue-500/40 text-blue-300 animate-pulse"
+                          : "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10"
+                      }`}
+                    >
+                      {isPlaying ? (
+                        <>
+                          <span className="text-base">🔊</span>
+                          <span>Playing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-base">▶</span>
+                          <span>Preview</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-600 px-4 py-2 text-center">
+              Ek voice chunein, phir role select karein
+            </p>
+          </div>
+        )}
+
+        <p className="text-gray-400 text-sm mb-4 text-center">
           Aap apna role chunein / Choose your role
         </p>
 
@@ -115,7 +258,7 @@ export default function Onboarding({ onRoleSelect }: OnboardingProps) {
 
         <button
           onClick={() => speak("Namaste! Aap apna role chunein – customer ya driver")}
-          className="mt-8 flex items-center gap-2 text-gray-400 hover:text-white transition-colors text-sm"
+          className="mt-7 flex items-center gap-2 text-gray-400 hover:text-white transition-colors text-sm"
         >
           <span className="text-lg">🔊</span>
           <span>Dobaara sunein</span>
