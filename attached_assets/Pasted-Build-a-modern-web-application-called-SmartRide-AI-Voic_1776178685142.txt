@@ -1,0 +1,163 @@
+Build a modern web application called:
+
+"SmartRide AI – Voice-Guided Ride System for Real India"
+
+IMPORTANT:
+This is NOT an Uber clone.
+This is a human-centered system designed for first-time and uneducated users.
+
+--------------------------------------------------
+
+CORE IDEA:
+The app must GUIDE the user from the very beginning using Hindi voice assistance.
+
+--------------------------------------------------
+
+TECH STACK:
+Frontend: React (preferred) or HTML/CSS/JS
+Backend: Node.js (optional)
+Map: Leaflet.js
+Voice: SpeechSynthesis API (Hindi)
+
+--------------------------------------------------
+
+1. FIRST SCREEN (ONBOARDING)
+
+When the app opens:
+
+- Show welcome screen:
+
+Text:
+"Namaste! SmartRide AI mein aapka swagat hai"
+
+Buttons:
+- "Main Customer hoon"
+- "Main Driver hoon"
+
+IMPORTANT:
+Auto-play Hindi voice:
+"Namaste! Aap apna role chunein – customer ya driver"
+
+--------------------------------------------------
+
+2. ROLE-BASED NAVIGATION
+
+If CUSTOMER selected:
+→ Go to Customer Dashboard
+
+If DRIVER selected:
+→ Go to Driver Dashboard
+
+--------------------------------------------------
+
+3. CUSTOMER DASHBOARD
+
+Layout:
+LEFT → Map (Leaflet)
+RIGHT → Guide Panels
+
+Features:
+
+A. Map:
+- Show 5 nearby drivers
+- Clickable markers
+
+B. Driver Selection:
+- User selects driver manually
+- Show:
+   ETA, Distance, Fare
+
+C. Cheapest Time Feature:
+- Show:
+  "Sabse sasta samay: 6:30 PM"
+
+D. Voice Guidance:
+Auto voice:
+"Map par aapke aas paas drivers dikh rahe hain. Aap kisi bhi driver ko select kar sakte hain."
+
+E. Guide Panels (IMPORTANT):
+Small boxes explaining:
+
+- "Yaha drivers dikhte hain"
+- "Yaha click karke ride book karein"
+- "Yaha best time check karein"
+
+Each panel should trigger Hindi voice explanation
+
+--------------------------------------------------
+
+4. DRIVER DASHBOARD
+
+Features:
+
+A. Auto Voice Start:
+"Namaste! Main aapko ride lene mein madad karunga"
+
+B. Suggested Ride:
+
+Show:
+Distance
+Fare
+Fuel cost
+Profit
+
+Profit Formula:
+Profit = Fare - (Distance × Fuel cost)
+
+C. Voice Explanation:
+"Is ride se aapko 120 rupaye ka fayda hoga"
+
+D. Simple UI:
+- Big buttons
+- Easy layout
+
+E. Accept Button
+
+--------------------------------------------------
+
+5. VOICE SYSTEM (CRITICAL)
+
+Use SpeechSynthesis API:
+
+- Language: hi-IN
+- Must auto play on first load
+- Must guide user step by step
+
+Add fallback:
+If Hindi voice not available → still speak Hindi text
+
+--------------------------------------------------
+
+6. NIGHT SAFETY
+
+If time > 10PM:
+
+Show:
+"Night Safety Mode Active"
+
+Voice:
+"Kripya surakshit raaston ka chunav karein"
+
+--------------------------------------------------
+
+7. DESIGN
+
+- Clean modern UI
+- Dark theme
+- Cards layout
+- Mobile friendly
+
+--------------------------------------------------
+
+8. IMPORTANT
+
+- Focus on USER GUIDANCE
+- This is a guided system, not a complex backend
+- Use mock data
+- Show algorithm output clearly
+
+--------------------------------------------------
+
+FINAL GOAL:
+
+Anyone (even uneducated user) should understand how to use the app just by listening to voice instructions.
