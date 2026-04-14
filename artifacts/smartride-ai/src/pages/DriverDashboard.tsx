@@ -1,3 +1,4 @@
+import React from "react";
 import { useEffect, useState } from "react";
 import { speak } from "@/lib/voice";
 import {
@@ -13,41 +14,104 @@ interface DriverDashboardProps {
   onBack: () => void;
 }
 
-interface HintBubbleProps {
+/* ── iOS Glass style tokens ───────────────────────────────── */
+const glass = {
+  background: "rgba(255,255,255,0.1)",
+  backdropFilter: "blur(20px)",
+  WebkitBackdropFilter: "blur(20px)",
+  border: "1px solid rgba(255,255,255,0.18)",
+  borderRadius: "20px",
+  boxShadow:
+    "0 8px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12)",
+} as React.CSSProperties;
+
+const glassDark = {
+  background: "rgba(5,10,25,0.72)",
+  backdropFilter: "blur(24px)",
+  WebkitBackdropFilter: "blur(24px)",
+  border: "1px solid rgba(255,255,255,0.1)",
+  borderRadius: "20px",
+  boxShadow:
+    "0 12px 48px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06)",
+} as React.CSSProperties;
+
+const glassGreen = {
+  background: "rgba(21,128,61,0.18)",
+  backdropFilter: "blur(24px)",
+  WebkitBackdropFilter: "blur(24px)",
+  border: "1px solid rgba(74,222,128,0.22)",
+  borderRadius: "20px",
+  boxShadow:
+    "0 12px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(34,197,94,0.06), inset 0 1px 0 rgba(255,255,255,0.06)",
+} as React.CSSProperties;
+
+/* ── Hint Bubble ──────────────────────────────────────────── */
+function HintBubble({
+  icon,
+  text,
+  voice,
+}: {
   icon: string;
   text: string;
   voice: string;
-  className?: string;
-}
-
-function HintBubble({ icon, text, voice, className = "" }: HintBubbleProps) {
-  const [flash, setFlash] = useState(false);
+}) {
+  const [active, setActive] = useState(false);
   return (
     <button
-      onClick={() => {
+      onClick={(e) => {
+        e.stopPropagation();
         speak(voice);
-        setFlash(true);
-        setTimeout(() => setFlash(false), 600);
+        setActive(true);
+        setTimeout(() => setActive(false), 600);
       }}
-      className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs font-semibold text-white shadow-xl transition-all duration-200 active:scale-95 ${flash ? "scale-105" : ""} ${className}`}
       style={{
-        background: "rgba(10,15,30,0.75)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        border: "1px solid rgba(255,255,255,0.14)",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
+        ...glass,
+        borderRadius: "999px",
+        transition: "transform 0.18s ease, box-shadow 0.18s ease",
+        transform: active ? "scale(1.07)" : "scale(1)",
       }}
+      className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white shadow-lg"
     >
-      <span className="text-sm">{icon}</span>
+      <span>{icon}</span>
       <span className="text-white/90">{text}</span>
-      <span className="text-green-400 text-xs">🔊</span>
+      <span className="text-green-400 text-[10px]">🔊</span>
     </button>
   );
 }
 
+/* ── Stat Pill ────────────────────────────────────────────── */
+function StatPill({
+  label,
+  value,
+  color,
+  sub,
+}: {
+  label: string;
+  value: string;
+  color: string;
+  sub?: string;
+}) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center flex-1 rounded-2xl py-2.5"
+      style={{
+        background: "rgba(255,255,255,0.06)",
+        border: "1px solid rgba(255,255,255,0.09)",
+      }}
+    >
+      <p className="text-gray-400 text-[10px] font-medium mb-0.5">{label}</p>
+      <p className={`font-bold text-sm leading-tight ${color}`}>{value}</p>
+      {sub && <p className="text-gray-600 text-[10px] mt-0.5">{sub}</p>}
+    </div>
+  );
+}
+
+/* ── Main Component ───────────────────────────────────────── */
 export default function DriverDashboard({ onBack }: DriverDashboardProps) {
   const [accepted, setAccepted] = useState(false);
   const [nightMode] = useState(isNightTime());
+  const [cardExpanded, setCardExpanded] = useState(true);
+  const [bubbleHovered, setBubbleHovered] = useState(false);
   const offer = DRIVER_RIDE_OFFER;
   const profitPercent = Math.round((offer.profit / offer.fare) * 100);
 
@@ -63,14 +127,14 @@ export default function DriverDashboard({ onBack }: DriverDashboardProps) {
   useEffect(() => {
     if (accepted) {
       speak(
-        `Ride accept kar li! ${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Is ride se aapko ${offer.profit} rupaye ka fayda hoga!`
+        `Ride accept kar li! ${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Aapka fayda ${offer.profit} rupaye hoga!`
       );
     }
   }, [accepted]);
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-gray-950">
-      {/* ─── FULL SCREEN MAP ─── */}
+    <div className="relative w-screen h-screen overflow-hidden bg-gray-950 select-none">
+      {/* ─── FULL-SCREEN MAP ─── */}
       <div className="absolute inset-0 z-0">
         <LeafletMap
           mode="driver"
@@ -85,62 +149,65 @@ export default function DriverDashboard({ onBack }: DriverDashboardProps) {
         />
       </div>
 
-      {/* ─── GRADIENT OVERLAY (bottom) ─── */}
+      {/* ─── COLLAPSE CAPTURE OVERLAY ─── */}
+      {/* Sits between map (z-0) and floating UI (z-20). Clicking collapses card. */}
       <div
-        className="absolute inset-0 z-[1] pointer-events-none"
+        className="absolute inset-0 z-[10]"
         style={{
-          background:
-            "linear-gradient(to top, rgba(2,6,23,0.6) 0%, transparent 45%)",
+          pointerEvents: cardExpanded ? "auto" : "none",
+          cursor: cardExpanded ? "pointer" : "default",
+          background: cardExpanded
+            ? "linear-gradient(to top, rgba(2,6,23,0.35) 0%, transparent 55%)"
+            : "none",
+          transition: "background 0.3s ease",
         }}
+        onClick={() => cardExpanded && setCardExpanded(false)}
       />
 
       {/* ─── TOP BAR ─── */}
-      <div className="absolute top-4 left-4 right-4 z-20 flex items-center gap-3">
+      <div className="absolute top-4 left-4 right-4 z-20 flex items-center gap-2.5">
+        {/* Back */}
         <button
-          onClick={onBack}
-          className="flex items-center justify-center w-10 h-10 rounded-2xl text-white shadow-xl transition-all active:scale-90"
-          style={{
-            background: "rgba(10,15,30,0.78)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            border: "1px solid rgba(255,255,255,0.12)",
+          onClick={(e) => {
+            e.stopPropagation();
+            onBack();
           }}
+          style={{ ...glass, borderRadius: "14px", transition: "transform 0.15s ease, box-shadow 0.15s ease" }}
+          className="w-10 h-10 flex items-center justify-center text-white font-bold text-lg shadow-xl hover:scale-105 active:scale-95"
         >
           ←
         </button>
 
+        {/* Title pill */}
         <div
-          className="flex items-center gap-3 px-4 py-2.5 rounded-2xl flex-1 shadow-xl"
-          style={{
-            background: "rgba(10,15,30,0.78)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            border: "1px solid rgba(255,255,255,0.12)",
-          }}
+          style={{ ...glassDark, borderRadius: "16px" }}
+          className="flex items-center gap-2.5 px-4 py-2.5 flex-1 shadow-xl"
         >
-          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-          <p className="text-white text-sm font-semibold">Nayi Ride Available!</p>
+          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse flex-shrink-0" />
+          <p className="text-white text-sm font-semibold truncate">
+            {accepted ? `En route to ${offer.pickupArea}` : "Nayi Ride Available!"}
+          </p>
           <span
-            className="ml-auto text-xs font-semibold px-2 py-0.5 rounded-full"
+            className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0"
             style={{
-              background: "rgba(34,197,94,0.2)",
-              color: "#4ade80",
-              border: "1px solid rgba(34,197,94,0.3)",
+              background: accepted ? "rgba(59,130,246,0.22)" : "rgba(34,197,94,0.22)",
+              color: accepted ? "#93c5fd" : "#4ade80",
+              border: accepted ? "1px solid rgba(59,130,246,0.35)" : "1px solid rgba(34,197,94,0.35)",
             }}
           >
-            NEW
+            {accepted ? "LIVE" : "NEW"}
           </span>
         </div>
 
-        {/* Driver profile bubble */}
+        {/* Profile bubble */}
         <div
-          className="flex flex-col items-center justify-center w-10 h-10 rounded-2xl shadow-xl"
           style={{
-            background: "rgba(21,128,61,0.6)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            border: "1px solid rgba(74,222,128,0.25)",
+            ...glass,
+            borderRadius: "14px",
+            background: "rgba(21,128,61,0.5)",
+            border: "1px solid rgba(74,222,128,0.28)",
           }}
+          className="w-10 h-10 flex items-center justify-center shadow-xl"
         >
           <span className="text-lg">🚗</span>
         </div>
@@ -149,13 +216,9 @@ export default function DriverDashboard({ onBack }: DriverDashboardProps) {
       {/* ─── NIGHT BANNER ─── */}
       {nightMode && (
         <div
-          className="absolute top-20 left-4 right-4 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl"
-          style={{
-            background: "rgba(120,53,15,0.75)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            border: "1px solid rgba(251,191,36,0.25)",
-          }}
+          className="absolute top-20 left-4 right-4 z-20 flex items-center gap-2 px-4 py-2 rounded-2xl"
+          style={{ ...glass, background: "rgba(120,53,15,0.6)", border: "1px solid rgba(251,191,36,0.2)" }}
+          onClick={(e) => e.stopPropagation()}
         >
           <span className="text-amber-300 text-sm font-semibold">
             🌙 Night Safety Mode — Surakshit raaste chunein
@@ -163,42 +226,56 @@ export default function DriverDashboard({ onBack }: DriverDashboardProps) {
         </div>
       )}
 
-      {/* ─── FLOATING HINTS ─── */}
-      <div className="absolute top-24 left-4 z-20 flex flex-col gap-2">
+      {/* ─── FLOATING HINTS (top-left) ─── */}
+      <div
+        className="absolute z-20 flex flex-col gap-2"
+        style={{ top: nightMode ? "96px" : "80px", left: "16px" }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <HintBubble
           icon="🗺️"
-          text="Pickup aur drop yahan hain"
-          voice="Map mein green marker pickup point hai aur red marker drop point hai. Neeli line route dikhati hai."
+          text="Route dekh lo"
+          voice="Map mein green marker pickup point hai aur red marker drop point hai. Neeli dashed line aapka route dikhati hai."
         />
-        <HintBubble
-          icon="💰"
-          text="Profit card neeche hai"
-          voice="Neeche profit card mein aapka total fayda likha hai. Green number profit hai."
-        />
+        {!cardExpanded && (
+          <HintBubble
+            icon="💳"
+            text="Card tap karein"
+            voice="Neeche wale green circle ko tap karein. Ride ki poori details dekhein."
+          />
+        )}
       </div>
 
-      {/* ─── BOTTOM PROFIT CARD ─── */}
-      <div className="absolute bottom-4 left-4 right-4 z-20">
-        <div
-          className="rounded-[24px] p-5 shadow-2xl"
-          style={{
-            background: "rgba(5,8,22,0.84)",
-            backdropFilter: "blur(28px)",
-            WebkitBackdropFilter: "blur(28px)",
-            border: "1px solid rgba(34,197,94,0.2)",
-            boxShadow:
-              "0 12px 48px rgba(0,0,0,0.65), 0 0 0 1px rgba(34,197,94,0.08), inset 0 1px 0 rgba(255,255,255,0.05)",
-          }}
-        >
-          {/* Passenger + route */}
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <p className="text-gray-400 text-xs mb-0.5">Passenger</p>
-              <p className="text-white font-bold text-base">{offer.passengerName}</p>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-green-400 text-xs font-medium">📍 {offer.pickupArea}</span>
-                <span className="text-gray-600 text-xs">→</span>
-                <span className="text-red-400 text-xs font-medium">🏁 {offer.dropArea}</span>
+      {/* ─── EXPANDED CARD (bottom-center, Uber-style) ─── */}
+      <div
+        className="absolute left-4 right-4 z-20"
+        style={{
+          bottom: "16px",
+          transition: "opacity 0.3s ease, transform 0.3s ease",
+          opacity: cardExpanded ? 1 : 0,
+          transform: cardExpanded ? "translateY(0)" : "translateY(110%)",
+          pointerEvents: cardExpanded ? "auto" : "none",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={glassGreen} className="p-4">
+          {/* Drag handle */}
+          <div className="flex justify-center mb-3">
+            <div
+              className="w-10 h-1 rounded-full"
+              style={{ background: "rgba(255,255,255,0.2)" }}
+            />
+          </div>
+
+          {/* Passenger row */}
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-gray-400 text-[10px] font-medium mb-0.5">Passenger</p>
+              <p className="text-white font-bold text-sm">{offer.passengerName}</p>
+              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span className="text-green-400 text-[11px] font-medium">📍 {offer.pickupArea}</span>
+                <span className="text-gray-600 text-[11px]">→</span>
+                <span className="text-red-400 text-[11px] font-medium">🏁 {offer.dropArea}</span>
               </div>
             </div>
             <button
@@ -207,110 +284,125 @@ export default function DriverDashboard({ onBack }: DriverDashboardProps) {
                   `${offer.passengerName} ko ${offer.pickupArea} se ${offer.dropArea} le jaana hai. Doori ${offer.distance} kilometer hai.`
                 )
               }
-              className="w-9 h-9 flex items-center justify-center rounded-xl text-base"
-              style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }}
+              className="w-9 h-9 flex items-center justify-center rounded-2xl text-base ml-3 flex-shrink-0 hover:scale-105 active:scale-95 transition-transform"
+              style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)" }}
             >
               🔊
             </button>
           </div>
 
-          {/* Stats grid */}
-          <div className="grid grid-cols-3 gap-2.5 mb-4">
-            {[
-              { label: "Doori", value: `${offer.distance}`, unit: "km", color: "text-white" },
-              { label: "Kiraya", value: `₹${offer.fare}`, unit: "total", color: "text-amber-300" },
-              { label: "Fuel Cost", value: `₹${offer.fuelCost}`, unit: "kharcha", color: "text-red-400" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="text-center rounded-2xl py-3"
-                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)" }}
-              >
-                <p className="text-gray-400 text-xs mb-1">{item.label}</p>
-                <p className={`font-bold text-lg leading-tight ${item.color}`}>{item.value}</p>
-                <p className="text-gray-600 text-xs">{item.unit}</p>
-              </div>
-            ))}
+          {/* Stats row */}
+          <div className="flex gap-2 mb-3">
+            <StatPill label="Doori" value={`${offer.distance}km`} color="text-white" />
+            <StatPill label="Kiraya" value={`₹${offer.fare}`} color="text-amber-300" sub="total" />
+            <StatPill label="Fuel" value={`₹${offer.fuelCost}`} color="text-red-400" sub="kharcha" />
+            <StatPill label="Profit" value={`₹${offer.profit}`} color="text-green-400" sub={`${profitPercent}%`} />
           </div>
 
-          {/* Profit highlight */}
-          <div
-            className="rounded-2xl px-4 py-4 mb-4"
-            style={{
-              background: "rgba(21,128,61,0.18)",
-              border: "1px solid rgba(34,197,94,0.25)",
-            }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-base">💰</span>
-                <p className="text-gray-300 text-sm font-semibold">Aapka Fayda (Profit)</p>
-              </div>
-              <button
-                onClick={() =>
-                  speak(`Is ride se aapko ${offer.profit} rupaye ka fayda hoga!`)
-                }
-                className="text-green-400 text-xs flex items-center gap-1"
-              >
-                🔊 Sunein
-              </button>
+          {/* Profit bar */}
+          <div className="mb-3 px-0.5">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-gray-400 text-[10px]">Profit margin</span>
+              <span className="text-green-400 text-[10px] font-semibold">{profitPercent}%</span>
             </div>
-            <p className="text-gray-500 text-xs mb-3">
-              ₹{offer.fare} kiraya − ₹{offer.fuelCost} fuel = fayda
-            </p>
-            <div className="flex items-end gap-3 mb-3">
-              <p className="text-5xl font-bold text-green-400">₹{offer.profit}</p>
-              <span
-                className="mb-1.5 text-xs px-2 py-0.5 rounded-full font-semibold"
-                style={{
-                  background: "rgba(34,197,94,0.2)",
-                  color: "#4ade80",
-                  border: "1px solid rgba(34,197,94,0.3)",
-                }}
-              >
-                {profitPercent}% margin
-              </span>
-            </div>
-            <div
-              className="h-2 rounded-full overflow-hidden"
-              style={{ background: "rgba(255,255,255,0.08)" }}
-            >
+            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
               <div
-                className="h-full rounded-full transition-all duration-1000"
+                className="h-full rounded-full"
                 style={{
                   width: `${profitPercent}%`,
                   background: "linear-gradient(to right, #16a34a, #4ade80)",
+                  transition: "width 1.2s ease",
                 }}
               />
             </div>
           </div>
 
-          {/* Accept button */}
+          {/* Accept / Accepted */}
           {!accepted ? (
             <button
               onClick={() => setAccepted(true)}
-              className="w-full font-bold py-4 rounded-2xl text-white text-lg transition-all active:scale-[0.98] shadow-xl"
+              className="w-full font-bold py-3.5 text-white text-base rounded-2xl transition-all hover:scale-[1.02] active:scale-[0.98] shadow-xl"
               style={{
                 background: "linear-gradient(135deg, #16a34a 0%, #22c55e 100%)",
-                boxShadow: "0 8px 24px rgba(34,197,94,0.35)",
+                boxShadow:
+                  "0 6px 20px rgba(34,197,94,0.4), inset 0 1px 0 rgba(255,255,255,0.25)",
               }}
             >
               ✅ Ride Accept Karein
             </button>
           ) : (
             <div
-              className="w-full py-4 rounded-2xl text-center"
+              className="w-full py-3.5 rounded-2xl text-center"
               style={{
-                background: "rgba(21,128,61,0.25)",
+                background: "rgba(21,128,61,0.28)",
                 border: "1px solid rgba(34,197,94,0.35)",
               }}
             >
-              <p className="text-green-400 font-bold text-lg">✅ Ride Accept Ho Gayi!</p>
-              <p className="text-green-300/80 text-sm mt-0.5">{offer.passengerName} ka intezaar karein</p>
+              <p className="text-green-400 font-bold text-sm">✅ Ride Accept Ho Gayi!</p>
+              <p className="text-green-300/70 text-xs mt-0.5">{offer.passengerName} ka intezaar karein</p>
             </div>
           )}
         </div>
       </div>
+
+      {/* ─── COLLAPSED BUBBLE (bottom-right) ─── */}
+      <button
+        onMouseEnter={() => setBubbleHovered(true)}
+        onMouseLeave={() => setBubbleHovered(false)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setCardExpanded(true);
+        }}
+        className="absolute z-20 flex flex-col items-center justify-center"
+        style={{
+          right: "20px",
+          bottom: "24px",
+          width: "72px",
+          height: "72px",
+          borderRadius: "50%",
+          background: "rgba(5,46,22,0.88)",
+          backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
+          border: "2px solid rgba(74,222,128,0.4)",
+          boxShadow: bubbleHovered
+            ? "0 8px 32px rgba(34,197,94,0.5), 0 0 0 4px rgba(34,197,94,0.15)"
+            : "0 8px 28px rgba(34,197,94,0.3)",
+          transition:
+            "opacity 0.3s ease, transform 0.3s ease, box-shadow 0.2s ease",
+          opacity: cardExpanded ? 0 : 1,
+          transform: cardExpanded
+            ? "scale(0.6) translateY(20px)"
+            : bubbleHovered
+            ? "scale(1.07)"
+            : "scale(1)",
+          pointerEvents: cardExpanded ? "none" : "auto",
+        }}
+        aria-label="Ride details dekhein"
+      >
+        <span className="text-base leading-none mb-0.5">💰</span>
+        <span className="text-green-300 font-black text-sm leading-none">
+          ₹{offer.profit}
+        </span>
+        <span className="text-green-500 text-[9px] font-medium mt-0.5">profit</span>
+      </button>
+
+      {/* ─── COLLAPSED: tap anywhere hint ─── */}
+      {!cardExpanded && (
+        <div
+          className="absolute bottom-28 right-4 z-20 pointer-events-none"
+          style={{
+            opacity: 0.85,
+            animation: "fadeInUp 0.4s ease both",
+          }}
+        >
+          <div
+            style={{ ...glass, borderRadius: "999px", padding: "4px 12px" }}
+            className="text-[10px] text-white/70 font-medium whitespace-nowrap"
+          >
+            tap to expand ↑
+          </div>
+        </div>
+      )}
     </div>
   );
 }
